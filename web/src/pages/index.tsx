@@ -45,14 +45,27 @@ function LandingPage({ totalConnections = 0 }: LandingPageProps) {
 }
 
 const getStaticProps: GetStaticProps<LandingPageProps> = async () => {
-  const { data } = await http.get('/connections');
+  try {
+    // Render's free plan can hold the request while the API wakes up, so stop
+    // waiting before Next.js gives up on static generation (60s by default).
+    const { data } = await http.get('/connections', { timeout: 30_000 });
 
-  return {
-    revalidate: 300, // revalidate every 300 seconds (5 minutes)
-    props: {
-      totalConnections: Number(data.total) || 0,
-    },
-  };
+    return {
+      revalidate: 300, // revalidate every 300 seconds (5 minutes)
+      props: {
+        totalConnections: Number(data.total) || 0,
+      },
+    };
+  } catch {
+    // The API may be asleep (Render free plan) or unreachable during the build.
+    // Render the page with no count and try again soon instead of failing the build.
+    return {
+      revalidate: 60,
+      props: {
+        totalConnections: 0,
+      },
+    };
+  }
 };
 
 export { LandingPage as default, getStaticProps };

@@ -46,7 +46,9 @@ function LandingPage({ totalConnections = 0 }: LandingPageProps) {
 
 const getStaticProps: GetStaticProps<LandingPageProps> = async () => {
   try {
-    const { data } = await http.get('/connections');
+    // Render's free plan can hold the request while the API wakes up, so stop
+    // waiting before Next.js gives up on static generation (60s by default).
+    const { data } = await http.get('/connections', { timeout: 30_000 });
 
     return {
       revalidate: 300, // revalidate every 300 seconds (5 minutes)

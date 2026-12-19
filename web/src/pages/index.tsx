@@ -45,14 +45,25 @@ function LandingPage({ totalConnections = 0 }: LandingPageProps) {
 }
 
 const getStaticProps: GetStaticProps<LandingPageProps> = async () => {
-  const { data } = await http.get('/connections');
+  try {
+    const { data } = await http.get('/connections');
 
-  return {
-    revalidate: 300, // revalidate every 300 seconds (5 minutes)
-    props: {
-      totalConnections: Number(data.total) || 0,
-    },
-  };
+    return {
+      revalidate: 300, // revalidate every 300 seconds (5 minutes)
+      props: {
+        totalConnections: Number(data.total) || 0,
+      },
+    };
+  } catch {
+    // The API may be asleep (Render free plan) or unreachable during the build.
+    // Render the page with no count and try again soon instead of failing the build.
+    return {
+      revalidate: 60,
+      props: {
+        totalConnections: 0,
+      },
+    };
+  }
 };
 
 export { LandingPage as default, getStaticProps };
